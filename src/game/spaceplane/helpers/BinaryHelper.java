@@ -68,4 +68,19 @@ public class BinaryHelper {
 		
 		return bb.getDouble();
 	}
+
+	public static byte[] makeBytesLittleEndian(int n){
+		ByteBuffer bb = ByteBuffer.allocate(4);
+		bb.order(ByteOrder.LITTLE_ENDIAN);
+		bb.putInt(n);
+		
+		return bb.array();
+	}
+	
+	public static int makeIntLittleEndian(byte[] b){
+		ByteBuffer bb = ByteBuffer.wrap(b);
+		bb.order(ByteOrder.LITTLE_ENDIAN);
+		
+		return bb.getInt();
+	}
 }

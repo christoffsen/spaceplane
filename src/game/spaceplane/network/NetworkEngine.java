@@ -44,6 +44,16 @@ public class NetworkEngine {
     SocketMonitor monitor;
     private boolean DEBUG = false;
 
+    // Section terminator: the short -32768 twice (little endian: 00 80 00 80).
+    // -32768 is never a valid screen coordinate, and no record can begin with
+    // these bytes (asteroid records start with a type of 1-3, bullet records
+    // start with an X coordinate, ship records start with a player number of
+    // 0 or 1 followed by direction doubles).
+    private static final byte[] MARKER = { 0x00, (byte) 0x80, 0x00, (byte) 0x80 };
+    private int sendSeq = 0; // host: sequence of the last state sent
+    private int lastSeq = 0; // client: sequence of the newest state accepted
+    private boolean haveSeq = false;
+
     public NetworkEngine() {
         packetQueue = new ConcurrentLinkedQueue<DatagramPacket>();
     }
@@ -51,6 +61,7 @@ public class NetworkEngine {
     // change this after one-client testing
     public void startHost() {
         reset();
+        sendSeq = 0;
         byte[] buffer = new byte[6];
         DatagramPacket pack = new DatagramPacket(buffer, buffer.length);
         try {
@@ -89,6 +100,7 @@ public class NetworkEngine {
 
     public void startClient(InetAddress hostAddress) {
         reset();
+        haveSeq = false;
         try {
             hostSocket = new DatagramSocket(hostPort);
             byte[] buffer = "hello".getBytes();
@@ -114,7 +126,13 @@ public class NetworkEngine {
 
     public void sendUpdatesToClients(List<Body> bodies) {
         List<Byte> byteList = new ArrayList<Byte>();
-        byteList.clear();
+
+        // sequence number - 4B, lets the client drop stale/out-of-order packets
+        sendSeq++;
+        byte[] seqBytes = BinaryHelper.makeBytesLittleEndian(sendSeq);
+        for (byte sb : seqBytes) {
+            byteList.add(sb);
+        }
 
         // asteroids - 5B each
         for (Body b : bodies) {
@@ -136,9 +154,7 @@ public class NetworkEngine {
             }
         }
         // flag - 3B
-        byteList.add(Byte.MIN_VALUE);
-        byteList.add((byte) 0);
-        byteList.add(Byte.MAX_VALUE);
+        addMarker(byteList);
         // ships - 21B
         for (Body b : bodies) {
             if (b.isShip()) {
@@ -182,9 +198,7 @@ public class NetworkEngine {
 
         }
         // flag - 3B
-        byteList.add(Byte.MIN_VALUE);
-        byteList.add((byte) 0);
-        byteList.add(Byte.MAX_VALUE);
+        addMarker(byteList);
         // bullets - 5B each
         for (Body body : bodies) {
             if (body.isGun()) {
@@ -206,9 +220,7 @@ public class NetworkEngine {
 
         }
         // flag - 3B
-        byteList.add(Byte.MIN_VALUE);
-        byteList.add((byte) 0);
-        byteList.add(Byte.MAX_VALUE);
+        addMarker(byteList);
 
         byte[] byteArray = PackageHelper.MakeByteArray(byteList);
 
@@ -304,31 +316,82 @@ public class NetworkEngine {
 
     }
 
+    private static void addMarker(List<Byte> list) {
+        for (byte m : MARKER) {
+            list.add(m);
+        }
+    }
+
+    private static boolean isMarker(byte[] data, int i, int len) {
+        if (i + MARKER.length > len) {
+            return false;
+        }
+        for (int k = 0; k < MARKER.length; k++) {
+            if (data[i + k] != MARKER[k]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Returns the newest game state received, or null if there is nothing new
+     * (empty queue, stale or out-of-order packet, or a malformed packet).
+     */
     public CopyOnWriteArrayList<Body> getServerState() {
-        CopyOnWriteArrayList<Body> result = null;
-        if (!packetQueue.isEmpty()) {
-            byte[] data = packetQueue.remove().getData();
-            result = new CopyOnWriteArrayList<Body>();
+        // Drain the queue and keep only the newest packet that is actually
+        // newer than what we already have.
+        byte[] newest = null;
+        int newestLen = 0;
+        int newestSeq = 0;
+        while (!packetQueue.isEmpty()) {
+            DatagramPacket pkt = packetQueue.poll();
+            if (pkt == null) {
+                break;
+            }
+            byte[] data = pkt.getData();
+            int len = pkt.getLength();
+            if (len < 4) {
+                continue;
+            }
+            int seq = BinaryHelper.makeIntLittleEndian(new byte[] { data[0],
+                    data[1], data[2], data[3] });
+            int ref = (newest != null) ? newestSeq : lastSeq;
+            // wrap-safe "is newer" comparison
+            if ((newest != null || haveSeq) && seq - ref <= 0) {
+                continue;
+            }
+            newest = data;
+            newestLen = len;
+            newestSeq = seq;
+        }
+        if (newest == null) {
+            return null;
+        }
 
-            int i = 0;
-            while (true) {
-                if (data[i] == Byte.MIN_VALUE) {
-                    if (data[i + 1] == 0) {
-                        if (data[i + 2] == Byte.MAX_VALUE) {
-                            i += 3;
-                            break;
-                        }
-                    }
+        CopyOnWriteArrayList<Body> result = parseState(newest, newestLen);
+        if (result != null) {
+            lastSeq = newestSeq;
+            haveSeq = true;
+        }
+        return result;
+    }
+
+    private CopyOnWriteArrayList<Body> parseState(byte[] data, int len) {
+        CopyOnWriteArrayList<Body> result = new CopyOnWriteArrayList<Body>();
+        int i = 4; // skip sequence number
+        try {
+            // asteroids - 5B each
+            while (!isMarker(data, i, len)) {
+                if (i + 5 > len) {
+                    return null;
                 }
-                Asteroid a = null;
                 byte type = data[i];
-
-                byte[] posXB = { data[++i], data[++i] };
-                Short posX = BinaryHelper.makeShortLittleEndian(posXB);
-
-                byte[] posYB = { data[++i], data[++i] };
-                Short posY = BinaryHelper.makeShortLittleEndian(posYB);
-
+                short posX = BinaryHelper.makeShortLittleEndian(new byte[] {
+                        data[i + 1], data[i + 2] });
+                short posY = BinaryHelper.makeShortLittleEndian(new byte[] {
+                        data[i + 3], data[i + 4] });
+                Asteroid a = null;
                 switch (type) {
                 case 1:
                     a = new AsteroidL(posX, posY);
@@ -339,71 +402,59 @@ public class NetworkEngine {
                 case 3:
                     a = new AsteroidS(posX, posY);
                     break;
+                default:
+                    return null; // corrupt record
                 }
                 result.add(a);
-                i++;
+                i += 5;
             }
+            i += MARKER.length;
 
-            while (true) {
-                if (i < data.length) {
-                    if (data[i] == Byte.MIN_VALUE) {
-                        if (data[i + 1] == 0) {
-                            if (data[i + 2] == Byte.MAX_VALUE) {
-                                i += 3;
-                                break;
-                            }
-                        }
-                    }
+            // ships - 21B each
+            while (!isMarker(data, i, len)) {
+                if (i + 21 > len) {
+                    return null;
                 }
                 int playerNo = data[i];
-
-                double sDirX = BinaryHelper.makeDoubleLittleEndian(new byte[] {
-                        data[++i], data[++i], data[++i], data[++i], data[++i],
-                        data[++i], data[++i], data[++i] });
-
-                double sDirY = BinaryHelper.makeDoubleLittleEndian(new byte[] {
-                        data[++i], data[++i], data[++i], data[++i], data[++i],
-                        data[++i], data[++i], data[++i] });
-
-                int sPosX = BinaryHelper.makeShortLittleEndian(new byte[] {
-                        data[++i], data[++i] });
-
-                int sPosY = BinaryHelper.makeShortLittleEndian(new byte[] {
-                        data[++i], data[++i] });
-
+                double sDirX = BinaryHelper.makeDoubleLittleEndian(copy(data,
+                        i + 1, 8));
+                double sDirY = BinaryHelper.makeDoubleLittleEndian(copy(data,
+                        i + 9, 8));
+                int sPosX = BinaryHelper.makeShortLittleEndian(copy(data,
+                        i + 17, 2));
+                int sPosY = BinaryHelper.makeShortLittleEndian(copy(data,
+                        i + 19, 2));
                 Spaceship s = new Spaceship(sPosX, sPosY, playerNo);
                 s.setForward(sDirX, sDirY);
                 result.add(s);
-                i++;
+                i += 21;
             }
+            i += MARKER.length;
 
-            while (true) {
-                if (i < data.length - 4) {
-                    if (data[i] == Byte.MIN_VALUE) {
-                        if (data[i + 1] == 0) {
-                            if (data[i + 2] == Byte.MAX_VALUE) {
-                                if (i + 3 < data.length) {
-                                    i += 3;
-                                    break;
-                                }
-                            }
-                        }
-                    }
+            // bullets - 5B each
+            while (!isMarker(data, i, len)) {
+                if (i + 5 > len) {
+                    return null;
                 }
-                int posX = BinaryHelper.makeShortLittleEndian(new byte[] {
-                        data[i], data[++i] });
-                int posY = BinaryHelper.makeShortLittleEndian(new byte[] {
-                        data[++i], data[++i] });
-
+                int posX = BinaryHelper.makeShortLittleEndian(copy(data, i, 2));
+                int posY = BinaryHelper.makeShortLittleEndian(copy(data,
+                        i + 2, 2));
                 GunAttack g = new GunAttack(posX, posY);
-                g.setOwner(data[++i]);
+                g.setOwner(data[i + 4]);
                 result.add(g);
-                i++;
+                i += 5;
             }
-
+        } catch (RuntimeException e) {
+            Log.d("network", "Dropping malformed state packet: " + e);
+            return null;
         }
         return result;
+    }
 
+    private static byte[] copy(byte[] src, int from, int n) {
+        byte[] out = new byte[n];
+        System.arraycopy(src, from, out, 0, n);
+        return out;
     }
 
     public static InetAddress makeAddress(String s) {

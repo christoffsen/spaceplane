@@ -120,7 +120,6 @@ public class MultiplayerClientThread extends Thread implements OnTouchListener {
                     if (bodies != null) {
                         this.clientView.purgeSprites();
                         updateShips();
-                        // getSomeAsteroids();
                         updateBullets();
                     }
                     // Check if the game is over
@@ -147,6 +146,12 @@ public class MultiplayerClientThread extends Thread implements OnTouchListener {
                 if (canvas != null) {
                     surfaceHolder.unlockCanvasAndPost(canvas);
                 }
+            }
+            // cap the loop at ~50 fps instead of spinning
+            try {
+                Thread.sleep(20);
+            } catch (InterruptedException e) {
+                // ignore
             }
         }
     }

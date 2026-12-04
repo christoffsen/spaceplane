@@ -223,7 +223,7 @@ public class MultiplayerClientView extends SurfaceView implements
 	            if (b.isGun())
 	                continue;
 	
-	            if (b.getNew()) {
+	            if (!b.isShip()) {
 	                int type = b.GetAsteroidType();
 	                Sprite s = null;
 	                if(type == 1)
@@ -241,7 +241,6 @@ public class MultiplayerClientView extends SurfaceView implements
 	                                    .getPosition().getHead().Y);
 	
 	                asteroids.add(s);
-	                b.setNew(false);
 	            }
 	            double tempY = b.getPosition().getHead().Y;
 	            double tempX = b.getPosition().getHead().X;

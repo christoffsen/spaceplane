@@ -13,7 +13,7 @@ public abstract class SocketMonitor extends Thread{
         ConcurrentLinkedQueue<DatagramPacket> inQueue;
         ConcurrentLinkedQueue<DatagramPacket> outQueue;
         ConcurrentLinkedQueue<DatagramPacket> packetQueue;
-        byte[] buffer = new byte[256];
+        byte[] buffer = new byte[1024];
         DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
         
         public void kill(){
