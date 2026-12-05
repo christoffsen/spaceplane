@@ -28,7 +28,6 @@
         <activity android:name="game.spaceplane.activity.MultiplayerActivity"
             android:parentActivityName="game.spaceplane.activity.MenuActivity"/>
         <activity android:name="game.spaceplane.activity.SettingsActivity"/>
-        <activity android:name="game.spaceplane.activity.TestActivity"/>
     	<activity android:name="game.spaceplane.activity.GameOverActivity"
     	    android:parentActivityName="game.spaceplane.activity.MenuActivity"/>
     	</application>

@@ -26,7 +26,6 @@ public class MenuActivity extends Activity implements OnClickListener {
 		Button singleP_game = (Button) findViewById(R.id.singleplayer_button);
 		Button multiP_game = (Button) findViewById(R.id.multiplayer_button);
 		Button settings_button = (Button) findViewById(R.id.settings_button);
-		Button test_button = (Button) findViewById(R.id.test_button);
 
 		/**
 		 * Button listeners
@@ -34,7 +33,6 @@ public class MenuActivity extends Activity implements OnClickListener {
 		singleP_game.setOnClickListener(this);
 		multiP_game.setOnClickListener(this);
 		settings_button.setOnClickListener(this);
-		test_button.setOnClickListener(this);
 	}
 
 	@Override
@@ -62,10 +60,6 @@ public class MenuActivity extends Activity implements OnClickListener {
 			break;
 		case R.id.settings_button:
 			intent = new Intent(view.getContext(), SettingsActivity.class);
-			startActivityForResult(intent, 0);
-			break;
-		case R.id.test_button:
-			intent = new Intent(view.getContext(), TestActivity.class);
 			startActivityForResult(intent, 0);
 			break;
 		}

@@ -5,7 +5,6 @@ import java.util.List;
 
 import game.spaceplane.asteroids.R;
 import game.spaceplane.activity.SettingsActivity;
-import game.spaceplane.activity.TestActivity;
 
 import android.content.Context;
 import android.graphics.Bitmap;
