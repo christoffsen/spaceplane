@@ -29,7 +29,7 @@ public class GunAttack extends Body {
 //		double Xfactor = X / Math.abs(X);
 //		double Yfactor = Y / Math.abs(Y);
 		
-		velocity = new Vector(direction.getHead().X * 4, direction.getHead().Y * 4);
+		velocity = new Vector(direction.getHead().X * 6, direction.getHead().Y * 6);
 		
 		//velocity = new Vector(X, Y);
 		
