@@ -61,6 +61,12 @@ public class SinglePlayerView extends SurfaceView implements
 	private Rect ufoBounds = new Rect(0,0,0,0);
 	private Matrix m;
 	private int direction = 1;
+	private float heading = 1f;
+	private long lastSensorTime = 0;
+	// Tilt steering tuning (degrees, degrees per second)
+	private static final float TILT_DEAD_ZONE_DEG = 8f;
+	private static final float TILT_MAX_DEG = 40f;
+	private static final float MAX_TURN_DEG_PER_SEC = 150f;
 	private int pitch = 1;
 	private String position = "";
 	private List<Sprite> bullets;
@@ -429,18 +435,27 @@ public class SinglePlayerView extends SurfaceView implements
 		if (thread != null) {
 			int pitch = (int) event.values[1];
 
-			if (pitch > 10) {
-				direction -= 1;
-			} else if (pitch < -10) {
-				direction += 1;
+			// Time-based, tilt-proportional turning: turn rate grows with tilt
+			// beyond a dead zone, independent of the sensor's reporting rate
+			float dt = 0f;
+			if (lastSensorTime != 0)
+				dt = Math.min((event.timestamp - lastSensorTime) / 1e9f, 0.1f);
+			lastSensorTime = event.timestamp;
+
+			float tilt = Math.abs(event.values[1]);
+			if (tilt > TILT_DEAD_ZONE_DEG) {
+				float t = Math.min((tilt - TILT_DEAD_ZONE_DEG)
+					/ (TILT_MAX_DEG - TILT_DEAD_ZONE_DEG), 1f);
+				float turn = t * MAX_TURN_DEG_PER_SEC * dt;
+				heading += (event.values[1] > 0) ? -turn : turn;
 			}
 
-			if (direction > 360)
-				direction -= 360;
-			else if (direction < 0)
-				direction += 360;
+			heading = heading % 360f;
+			if (heading < 0)
+				heading += 360f;
+			direction = (int) heading;
 
-			thread.ship.setForward((double) direction * (Math.PI / 180.0));
+			thread.ship.setForward((double) heading * (Math.PI / 180.0));
 
 			this.setDirection(direction);
 			this.setPitch(pitch);
