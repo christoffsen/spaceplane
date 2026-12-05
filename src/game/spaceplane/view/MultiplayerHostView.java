@@ -65,7 +65,7 @@ public class MultiplayerHostView extends SurfaceView implements
     // Tilt steering tuning (degrees, degrees per second)
     private static final float TILT_DEAD_ZONE_DEG = 8f;
     private static final float TILT_MAX_DEG = 40f;
-    private static final float MAX_TURN_DEG_PER_SEC = 150f;
+    private static final float MAX_TURN_DEG_PER_SEC = 172.5f;
     private int pitch = 1;
     private String position = "";
     private List<Sprite> bullets;
