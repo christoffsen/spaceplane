@@ -45,6 +45,10 @@ public class GameThread extends Thread implements
 	public List<Body> bodies;
 	
 	public boolean isAccelerating = false;
+	private float downX, downY;
+	private long downTime;
+	private boolean moved;
+	private static final long TAP_MAX_MS = 300;
 
 	/*
 	 * Display for getting window dimensions
@@ -336,8 +340,19 @@ public class GameThread extends Thread implements
 	public boolean onTouch(View v, MotionEvent event) {
 		switch (event.getAction()) {
 		case MotionEvent.ACTION_DOWN:
+			downX = event.getX();
+			downY = event.getY();
+			downTime = event.getEventTime();
+			moved = false;
 			break;
 		case MotionEvent.ACTION_MOVE:
+			if (!moved) {
+				float dx = event.getX() - downX, dy = event.getY() - downY;
+				float slop = 2 * android.view.ViewConfiguration.get(v.getContext()).getScaledTouchSlop();
+				if (dx * dx + dy * dy <= slop * slop)
+					break; // finger jitter during a tap, not a drag
+				moved = true;
+			}
 			isAccelerating = true;
 			
 			ship.moveForward();
@@ -345,7 +360,8 @@ public class GameThread extends Thread implements
 		case MotionEvent.ACTION_UP:
 			  // touch was released, fire the weapon!
 			  // create a gunattack object
-			if(this.gameView.getBulletCount() < 5 && !isAccelerating){
+			if(this.gameView.getBulletCount() < 5 && !moved
+					&& event.getEventTime() - downTime <= TAP_MAX_MS){
 			  GunAttack ga = new GunAttack(ship);
 			  this.gameView.createBullet(ga); 
 			  bodies.add(ga); 

@@ -44,6 +44,10 @@ public class MultiplayerHostThread extends Thread implements OnTouchListener {
     private CopyOnWriteArrayList<Boolean> RotAccelFire;
 
     private boolean isAccelerating = false;
+	private float downX, downY;
+	private long downTime;
+	private boolean moved;
+	private static final long TAP_MAX_MS = 300;
 
     private int direction = 0;
 
@@ -326,8 +330,19 @@ public class MultiplayerHostThread extends Thread implements OnTouchListener {
         switch (event.getAction()) {
         case MotionEvent.ACTION_DOWN:
             Log.d(TAG, "TOUCH HAPPENED");
+			downX = event.getX();
+			downY = event.getY();
+			downTime = event.getEventTime();
+			moved = false;
             break;
         case MotionEvent.ACTION_MOVE:
+			if (!moved) {
+				float dx = event.getX() - downX, dy = event.getY() - downY;
+				float slop = 2 * android.view.ViewConfiguration.get(v.getContext()).getScaledTouchSlop();
+				if (dx * dx + dy * dy <= slop * slop)
+					break; // finger jitter during a tap, not a drag
+				moved = true;
+			}
             isAccelerating = true;
 
             shipOne.moveForward();
@@ -337,7 +352,8 @@ public class MultiplayerHostThread extends Thread implements OnTouchListener {
             Log.d(TAG, "Player 1 bullets: " + hostView.getPlayerOneBullets());
             // touch was released, fire the weapon!
             // create a gunattack object
-            if (this.hostView.getPlayerOneBullets() < 5 && !isAccelerating) {
+            if (this.hostView.getPlayerOneBullets() < 5 && !moved
+                    && event.getEventTime() - downTime <= TAP_MAX_MS) {
                 GunAttack ga = new GunAttack(shipOne);
                 this.hostView.createBullet(ga);
                 bodies.add(ga);
