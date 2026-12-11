@@ -101,8 +101,8 @@ public abstract class Body {
     }
 
     /**
-     * Contact test for a ship or bullet and an asteroid, using the radius of
-     * what is drawn on screen for each body.
+     * Contact test for a ship, bullet or asteroid and an asteroid, using the
+     * radius of what is drawn on screen for each body.
      */
     public boolean contactsAsDrawn(Body b)
     {
