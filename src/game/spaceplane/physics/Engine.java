@@ -87,7 +87,8 @@ public class Engine{
                     if (b.equals(b2))
                         continue;
                     boolean shipAndAsteroid = (b.isShip() && !(b2.isShip() || b2.isGun())) || (b2.isShip() && !(b.isShip() || b.isGun()));
-                    if (shipAndAsteroid ? b.contactsShipOrAsteroid(b2) : b.contacts(b2))
+                    boolean gunAndAsteroid = (b.isGun() && !(b2.isShip() || b2.isGun())) || (b2.isGun() && !(b.isShip() || b.isGun()));
+                    if ((shipAndAsteroid || gunAndAsteroid) ? b.contactsAsDrawn(b2) : b.contacts(b2))
                     {
                     	/**
                     	 * ship and asteroid

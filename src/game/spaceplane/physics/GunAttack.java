@@ -66,6 +66,16 @@ public class GunAttack extends Body {
 		direction = new Vector(0, 0);
 	}
 
+	/**
+	 * Radius of the bullet art in its bitmap (circle of the same area as the
+	 * opaque pixels).
+	 */
+	private static final double ART_RADIUS = 7.5;
+
+	public double getCollisionRadius() {
+		return ART_RADIUS * collisionScale;
+	}
+
 	public boolean isGun() {
 		return true;
 	}

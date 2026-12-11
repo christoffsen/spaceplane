@@ -93,7 +93,7 @@ public abstract class Body {
     public static double collisionScale = 1.0;
 
     /**
-     * Radius used for ship and asteroid contact, in screen pixels.
+     * Radius used for ship, bullet and asteroid contact, in screen pixels.
      */
     public double getCollisionRadius()
     {
@@ -101,10 +101,10 @@ public abstract class Body {
     }
 
     /**
-     * Contact test for a ship and an asteroid, using the radius of what is
-     * drawn on screen for each body.
+     * Contact test for a ship or bullet and an asteroid, using the radius of
+     * what is drawn on screen for each body.
      */
-    public boolean contactsShipOrAsteroid(Body b)
+    public boolean contactsAsDrawn(Body b)
     {
     	if(b.getNew() || isNew)
     		return false;
