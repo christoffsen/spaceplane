@@ -90,6 +90,7 @@ public class MultiplayerHostView extends SurfaceView implements
         p = new Paint();
         starPaint = new Paint();
         starField = new StarField(80, 2, 25);
+        Body.collisionScale = getResources().getDisplayMetrics().density;
         playerOne = BitmapFactory.decodeResource(getResources(),
                 R.drawable.newship);
         playerTwo = BitmapFactory.decodeResource(getResources(),

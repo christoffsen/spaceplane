@@ -92,6 +92,7 @@ public class SinglePlayerView extends SurfaceView implements
 		p = new Paint();
 		starPaint = new Paint();
 		starField = new StarField(80, 2, 50);
+		Body.collisionScale = getResources().getDisplayMetrics().density;
 		player = BitmapFactory.decodeResource(getResources(),
 				R.drawable.newship);
 		p1Thrust = BitmapFactory.decodeResource(getResources(),

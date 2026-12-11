@@ -29,6 +29,17 @@ public class Spaceship extends Body{
 		//engine2 = new Engine();
 	}
 	
+	/**
+	 * Radius of the ship art in its bitmap (circle of the same area as the
+	 * opaque pixels).
+	 */
+	private static final double ART_RADIUS = 17;
+
+	public double getCollisionRadius()
+	{
+	    return ART_RADIUS * collisionScale;
+	}
+
 	public boolean gameOver()
 	{
 	    return gameOver;

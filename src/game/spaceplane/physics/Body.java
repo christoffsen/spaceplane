@@ -85,6 +85,37 @@ public abstract class Body {
 
     }
 
+    /**
+     * Scale from bitmap pixels to screen pixels. Sprites are density-scaled
+     * when decoded, so collision radii measured on the bitmaps use this too.
+     * Set by the game views from the display density.
+     */
+    public static double collisionScale = 1.0;
+
+    /**
+     * Radius used for ship and asteroid contact, in screen pixels.
+     */
+    public double getCollisionRadius()
+    {
+        return getWidth() / 2.0;
+    }
+
+    /**
+     * Contact test for a ship and an asteroid, using the radius of what is
+     * drawn on screen for each body.
+     */
+    public boolean contactsShipOrAsteroid(Body b)
+    {
+    	if(b.getNew() || isNew)
+    		return false;
+        double A = this.getPosition().getHead().X - b.getPosition().getHead().X;
+        double B = this.getPosition().getHead().Y - b.getPosition().getHead().Y;
+
+        double distance = Math.sqrt((Math.pow(A,2)+ Math.pow(B,2)));
+
+        return distance < (this.getCollisionRadius() + b.getCollisionRadius());
+    }
+
     public String getName()
     {
         return name;
