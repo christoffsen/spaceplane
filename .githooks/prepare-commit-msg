@@ -1,0 +1,29 @@
+#!/bin/sh
+#
+# Prefix each commit message with the current branch name, e.g.
+#   chris-claude/fix-touch-fire: Make tap-to-fire reliable
+#
+# This is a prepare-commit-msg hook, not pre-commit: pre-commit runs before
+# the message exists and can't change it.
+#
+# Enable once per clone:
+#   git config core.hooksPath .githooks
+
+MSG_FILE="$1"
+SOURCE="$2"
+
+# Amending (--amend, -c, -C) keeps the existing message as it is.
+[ "$SOURCE" = "commit" ] && exit 0
+
+# Skip on a detached HEAD, which includes the middle of a rebase.
+BRANCH=$(git symbolic-ref --short -q HEAD) || exit 0
+[ -n "$BRANCH" ] || exit 0
+
+PREFIX="$BRANCH: "
+
+# Don't add the prefix twice.
+case "$(head -n 1 "$MSG_FILE")" in
+    "$PREFIX"*) exit 0 ;;
+esac
+
+{ printf '%s' "$PREFIX"; cat "$MSG_FILE"; } > "$MSG_FILE.tmp" && mv "$MSG_FILE.tmp" "$MSG_FILE"
